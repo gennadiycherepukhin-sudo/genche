@@ -1,0 +1,624 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Здоровье</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f4f3eb; color: #202b23; font: 16px system-ui, sans-serif; }
+  main { max-width: 680px; margin: auto; padding: 48px 20px; }
+  header, .row, .heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  h1 { font: 600 clamp(2.8rem, 8vw, 4.5rem)/1 Georgia, serif; margin: 18px 0 28px; letter-spacing: -.06em; }
+  h2 { margin: 0; }
+  .summary { background: #203a2e; color: #f7f6eb; border-radius: 24px; padding: 24px; margin-bottom: 28px; }
+  .count { font-size: 2.4rem; font-weight: 650; margin: 6px 0; }
+  progress { width: 100%; accent-color: #d5ef9b; }
+  .muted { color: #4e6457; }
+  .empty, .row { background: #fffef8; border: 1px solid #dedfd2; border-radius: 16px; padding: 18px; }
+  #history .row { flex-wrap: wrap; }
+  .empty { margin-top: 12px; }
+  ul { list-style: none; padding: 0; display: grid; gap: 10px; }
+  .name { overflow-wrap: anywhere; display: block; }
+  .icon { font-size: 1.5rem; }
+  .details { flex: 1; min-width: 0; }
+  button, input, select { font: inherit; }
+  button { border: 0; border-radius: 12px; padding: 10px 14px; min-height: 44px; cursor: pointer; background: #d5ef9b; color: #203a2e; font-weight: 650; }
+  button[aria-pressed="true"] { background: #203a2e; color: white; }
+  .secondary { background: #e9ece4; }
+  dialog { width: min(440px, calc(100% - 32px)); border: 0; border-radius: 20px; padding: 24px; color: inherit; background: #fffef8; }
+  dialog::backdrop { background: #15271dbc; }
+  label { display: grid; gap: 6px; margin-top: 14px; }
+  input, select { width: 100%; border: 1px solid #8a978c; border-radius: 8px; padding: 10px; background: white; color: inherit; }
+  .actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+  .error { color: #9d2525; }
+  button:disabled { cursor: default; opacity: .75; }
+
+  /* Вариант Б: все привычки на одном поле. Тема следует настройке устройства. */
+  :root {
+    color-scheme: light dark;
+    --page: #f5f8f1;
+    --surface: #fffef9;
+    --card: #ffffff;
+    --ink: #14301f;
+    --muted: #496450;
+    --line: #d6e5d4;
+    --green: #23ba39;
+    --green-dark: #138324;
+    --green-shadow: #0b6018;
+    --green-soft: #e9f9e7;
+    --shadow: #14301f18;
+    --error: #9d2525;
+  }
+  html { font-size: 16px; }
+  body {
+    min-width: 320px;
+    min-height: 100vh;
+    background: var(--page);
+    color: var(--ink);
+    font: 16px/1.45 ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif;
+  }
+  [hidden] { display: none !important; }
+  main {
+    width: min(100%, 720px);
+    max-width: none;
+    min-height: 100vh;
+    padding: clamp(20px, 5vw, 42px);
+    background: var(--surface);
+    box-shadow: 0 20px 60px var(--shadow);
+  }
+  header { align-items: baseline; }
+  header strong { font-size: 22px; font-weight: 900; letter-spacing: -.04em; }
+  header time { font-weight: 700; text-align: right; }
+  .muted { color: var(--muted); }
+  nav.actions {
+    justify-content: flex-start;
+    gap: 10px;
+    margin: 22px 0 32px;
+  }
+  button {
+    min-height: 48px;
+    min-width: 48px;
+    padding: 10px 16px;
+    border: 2px solid transparent;
+    border-radius: 15px;
+    background: var(--green-dark);
+    color: #fff;
+    box-shadow: 0 4px 0 var(--green-shadow);
+    font: inherit;
+    font-size: 16px;
+    font-weight: 800;
+    line-height: 1.15;
+    touch-action: manipulation;
+  }
+  button:hover:not(:disabled) { filter: brightness(1.04); }
+  button:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--green-shadow); }
+  button:focus-visible, input:focus-visible, select:focus-visible {
+    outline: 3px solid var(--green-dark);
+    outline-offset: 3px;
+  }
+  button:disabled { opacity: .62; box-shadow: none; }
+  nav button {
+    min-width: 112px;
+    border-radius: 999px;
+    background: var(--green-soft);
+    color: var(--ink);
+    box-shadow: none;
+  }
+  nav button[aria-pressed="true"] { background: var(--green-dark); color: #fff; box-shadow: 0 4px 0 var(--green-shadow); }
+  h1 {
+    position: relative;
+    width: fit-content;
+    max-width: 100%;
+    margin: 0 0 28px;
+    padding-right: 70px;
+    font: 900 clamp(42px, 9vw, 64px)/1.05 ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif;
+    letter-spacing: -.065em;
+  }
+  h1::after {
+    content: "✿";
+    position: absolute;
+    right: 0;
+    top: -5px;
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    border: 3px solid var(--ink);
+    border-radius: 18px 20px 17px 22px;
+    background: var(--green);
+    color: #fff;
+    font: 800 37px/1 system-ui, sans-serif;
+    transform: rotate(10deg);
+    box-shadow: 3px 4px 0 var(--green-dark);
+    pointer-events: none;
+  }
+  #daily { display: flex; flex-direction: column; }
+  #daily > #empty { order: -1; }
+  #daily-list { order: 0; }
+  #daily > #add { order: 1; align-self: flex-start; margin-bottom: 34px; }
+  #overview-heading { order: 2; }
+  #daily > label { order: 3; }
+  #week-list { order: 4; }
+  ul { gap: 10px; }
+  #daily-list { margin: 0 0 20px; }
+  .row, .empty {
+    border: 2px solid var(--line);
+    border-radius: 20px;
+    background: var(--card);
+    box-shadow: 0 3px 0 var(--shadow);
+  }
+  .row { min-height: 84px; padding: 13px 15px; }
+  #daily-list .row:first-child { border-color: var(--green); background: var(--green-soft); }
+  .empty { margin: 0 0 16px; padding: 18px; }
+  .icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 50px;
+    height: 50px;
+    border-radius: 16px;
+    background: var(--green-soft);
+    font-size: 28px;
+    line-height: 1;
+  }
+  #daily-list .row:first-child .icon { background: var(--card); }
+  .details { display: grid; gap: 3px; min-width: 0; }
+  .name { font-size: 20px; font-weight: 850; line-height: 1.15; letter-spacing: -.025em; }
+  .details small { display: block; font-size: 16px; line-height: 1.3; }
+  .row button { flex: none; }
+  #daily-list .row button { min-width: 96px; }
+  h2 { font-size: 25px; line-height: 1.2; letter-spacing: -.035em; }
+  #overview-heading { margin: 0 0 14px; }
+  label { font-size: 16px; font-weight: 750; }
+  #daily > label, #history > label { margin: 0 0 18px; }
+  input, select {
+    min-height: 48px;
+    border: 2px solid var(--line);
+    border-radius: 13px;
+    padding: 10px 13px;
+    background: var(--card);
+    color: var(--ink);
+    font: inherit;
+    font-size: 16px;
+  }
+  #week-list .row { min-height: 62px; font-size: 16px; font-weight: 700; }
+  #history h2 { margin: 28px 0 6px; }
+  #history h2:first-of-type { margin-top: 10px; }
+  #history p { margin: 0 0 12px; color: var(--muted); font-size: 16px; }
+  #history ul { margin: 0 0 24px; }
+  #history .row { align-items: center; }
+  #history .row .details { flex-basis: 40%; }
+  #history .row button:last-child { background: var(--green-soft); color: var(--ink); box-shadow: none; }
+  dialog {
+    width: min(480px, calc(100% - 24px));
+    max-height: calc(100vh - 24px);
+    overflow: auto;
+    border: 3px solid var(--ink);
+    border-radius: 26px;
+    padding: 26px;
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: 0 24px 70px #0c1d1390;
+  }
+  dialog::backdrop { background: #0c1d13b8; }
+  dialog h2 { margin-bottom: 20px; }
+  dialog label { margin-top: 16px; }
+  dialog .actions { margin-top: 24px; }
+  .secondary { background: var(--green-soft); color: var(--ink); box-shadow: none; }
+  .error { color: var(--error); font-size: 16px; }
+  @media (max-width: 510px) {
+    main { box-shadow: none; }
+    .row { gap: 10px; padding: 12px; }
+    .icon { width: 44px; height: 44px; font-size: 25px; }
+    .name { font-size: 18px; }
+    .row button { padding: 10px; }
+    #daily-list .row button { min-width: 85px; }
+    #history .row .details { flex-basis: calc(100% - 70px); }
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0f1712;
+      --surface: #17231b;
+      --card: #203026;
+      --ink: #f2fff1;
+      --muted: #b9d1bd;
+      --line: #3f5c44;
+      --green: #36c84b;
+      --green-dark: #138324;
+      --green-shadow: #0b6018;
+      --green-soft: #29452e;
+      --shadow: #00000033;
+      --error: #ffaaaa;
+    }
+    button:not(.secondary):not([aria-pressed="false"]) { color: #fff; }
+    nav button[aria-pressed="false"], .secondary, #history .row button:last-child { color: var(--ink); }
+    dialog::backdrop { background: #000000bb; }
+  }
+  /* Новый главный экран: мягкая палитра и плотная мобильная композиция. */
+  :root { color-scheme: light; --page: #dfe9d1; --surface: #dfe9d1; --card: #fffdf4; --ink: #1d2517; --muted: #66725d; --line: #d9e2cc; --green: #c7f83e; --green-dark: #304823; --green-shadow: #25391c; --green-soft: #e7f4c8; --shadow: #5a73400d; }
+  body { background: var(--page); color: var(--ink); font-family: ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif; }
+  main { width: min(100%, 620px); min-height: 100vh; padding: 28px 26px 112px; background: var(--surface); box-shadow: none; }
+  .topbar { display: block; margin-bottom: 26px; }
+  .topbar h1 { margin: 0 0 8px; padding: 0; font-size: clamp(35px, 7vw, 48px); letter-spacing: -.065em; }
+  .topbar h1::after { content: ""; width: 25px; height: 25px; top: 1px; right: -32px; border: 0; border-radius: 0; background: transparent; box-shadow: none; transform: rotate(-15deg); background: linear-gradient(var(--green), var(--green)) center top / 5px 15px no-repeat, linear-gradient(var(--green), var(--green)) left bottom / 14px 5px no-repeat; }
+  .topbar time { display: block; color: var(--ink); font-size: 16px; font-weight: 750; text-align: left; }
+  #heading { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  #heading::after { display: none; }
+  #daily { display: flex; flex-direction: column; }
+  .progress-card { order: -2; padding: 25px; border-radius: 32px; background: var(--green); color: #1e2a12; }
+  .progress-card p { margin: 0; font-size: 18px; font-weight: 800; }
+  .progress-card .progress-main { display: flex; align-items: center; justify-content: space-between; margin: 9px 0 2px; }
+  .progress-card strong { font-size: clamp(46px, 10vw, 68px); line-height: 1; letter-spacing: -.08em; }
+  .progress-card .progress-check { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 22px; background: var(--card); color: var(--green-dark); font-size: 38px; transform: rotate(-12deg); }
+  .progress-card .progress-subtitle { color: #53662f; font-size: 15px; font-weight: 650; }
+  .progress-track { display: flex; align-items: center; gap: 5px; margin: 22px 0 0; }
+  .progress-track span { height: 9px; flex: 1; border-radius: 99px; background: #91b63d; }
+  .progress-track span.complete { background: var(--green-dark); }
+  .progress-labels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; font-size: 12px; font-weight: 750; text-align: center; }
+  .section-title { order: -1; margin: 25px 0 12px; font-size: 22px; }
+  #daily > #empty { display: none; }
+  #daily-list { margin: 0 0 12px; gap: 10px; }
+  #daily-list .row, #daily-list .row:first-child { min-height: 82px; padding: 12px 14px; border: 1px solid #f0f1e6; border-radius: 24px; background: var(--card); box-shadow: 0 7px 18px var(--shadow); }
+  #daily-list .icon, #daily-list .row:first-child .icon { width: 54px; height: 54px; border-radius: 18px; background: #f3ebdf; font-size: 28px; }
+  #daily-list .row[data-kind="pill"] .icon { background: #ffe1de; }
+  #daily-list .row[data-kind="pressure"] .icon { background: #ffe7d9; }
+  #daily-list .row[data-kind="water"] .icon { background: #d9f1fd; }
+  #daily-list .row[data-kind="gym"] .icon { background: #f1dff5; }
+  #daily-list .row[data-kind="project"] .icon { background: #def0fa; }
+  #daily-list .name { font-size: 18px; }
+  #daily-list .details small { font-size: 12px; color: var(--muted); }
+  #daily-list .row button { min-width: 84px; min-height: 40px; padding: 8px 10px; border-radius: 99px; box-shadow: none; font-size: 12px; }
+  #daily-list .row button:disabled { opacity: 1; background: var(--green-soft); color: var(--green-dark); }
+  #daily > #add { order: 1; align-self: stretch; width: 100%; margin: 0 0 29px; padding: 16px 18px; border: 1px solid #f0f1e6; border-radius: 22px; background: var(--card); box-shadow: none; color: var(--ink); text-align: left; font-size: 17px; }
+  #daily > #add::before { content: "+"; display: inline-grid; place-items: center; width: 35px; height: 35px; margin-right: 14px; border-radius: 12px; background: var(--green); font-size: 27px; font-weight: 400; vertical-align: middle; }
+  #overview-heading { font-size: 21px; }
+  #week-list .row { min-height: 56px; border: 0; border-radius: 16px; background: var(--card); box-shadow: none; }
+  nav.actions { position: fixed; z-index: 5; bottom: 16px; left: 50%; width: min(calc(100% - 32px), 568px); margin: 0; padding: 7px; border-radius: 999px; background: #26331f; transform: translateX(-50%); box-shadow: 0 10px 30px #1d2c1d32; }
+  nav.actions button, nav.actions button[aria-pressed="false"], nav.actions button[aria-pressed="true"] { flex: 1; min-width: 0; min-height: 48px; border: 0; border-radius: 999px; background: transparent; color: #fffdf4; box-shadow: none; font-size: 14px; }
+  nav.actions button[aria-pressed="true"] { background: var(--card); color: var(--ink); }
+  nav.actions button::before { display: inline-block; margin-right: 8px; font-size: 18px; font-weight: 500; vertical-align: -1px; }
+  #show-today::before { content: "▦"; }
+  #show-history::before { content: "▥"; }
+  #history { padding-top: 3px; }
+  #history .row { background: var(--card); border-color: var(--line); box-shadow: none; }
+  dialog { background: var(--card); }
+  @media (max-width: 510px) { main { padding: 25px 16px 110px; } .progress-card { padding: 22px; } #daily-list .row { gap: 9px; } #daily-list .icon { width: 48px; height: 48px; } #daily-list .row button { min-width: 77px; } }
+</style>
+<main>
+<header class="topbar"><h1>Здоровье</h1><time id="today"></time></header>
+<h1 id="heading">Сегодня</h1>
+<section id="daily">
+<div class="progress-card" aria-label="Прогресс за сегодня"><p>Прогресс на сегодня</p><div class="progress-main"><strong id="progress-count">0 из 3</strong><span class="progress-check" aria-hidden="true">○</span></div><p class="progress-subtitle" id="progress-message">Дневные привычки ждут отметки</p><div class="progress-track" aria-hidden="true"><span></span><span></span><span></span></div><div class="progress-labels"><span>Таблетки</span><span>Спортзал</span><span>Проект</span></div></div>
+<h2 class="section-title">Привычки сегодня</h2>
+<p class="empty" id="empty">Записей пока нет. Отметь первое дело на сегодня</p>
+<button id="add">Добавить запись</button>
+<ul id="daily-list"></ul>
+<h2 id="overview-heading">Последние 7 дней</h2>
+<label>Период обзора<select id="overview-period"><option value="7">7 дней</option><option value="30">30 дней</option></select></label>
+<ul id="week-list"></ul>
+</section>
+<section id="history" hidden>
+<label>Показывать в истории<select id="history-filter"><option value="all">Все привычки</option></select></label>
+<div id="history-list"></div>
+</section>
+<nav aria-label="Разделы" class="actions"><button id="show-today">Сегодня</button><button id="show-history">История</button></nav>
+<p class="error" id="storage-error" role="alert"></p>
+</main>
+<dialog aria-labelledby="form-title">
+<form>
+<h2 id="form-title">Новая запись</h2>
+<label>Привычка<select name="kind" required></select></label>
+<label>Дата<input type="date" name="date" required></label>
+<div id="pressure-fields" hidden>
+<label>Верхнее<input name="upper" type="number" min="90" max="200" step="1"></label>
+<label>Нижнее<input name="lower" type="number" min="60" max="90" step="1"></label>
+</div>
+<div id="water-fields" hidden>
+<label>Порция, мл<input name="ml" type="number" min="50" max="2000" step="1" value="750"></label>
+</div>
+<label>Заметка<input name="note" type="text"></label>
+<p id="form-error" class="error" role="alert"></p>
+<div class="actions"><button type="button" class="secondary" id="cancel">Отмена</button><button>Сохранить</button></div>
+</form>
+</dialog>
+<script>
+const activities = {
+  pill: { title: 'Таблетки', icon: '💊', done: 'выпито', hint: 'Утром, за 40 минут до завтрака' },
+  gym: { title: 'Спортзал', icon: '🏋️', done: 'посетил' },
+  project: { title: 'Проект', icon: '📝', done: 'позанимался' },
+  pressure: { title: 'Давление', icon: '🩺' },
+  water: { title: 'Вода', icon: '💧' }
+};
+const storageKey = 'health-records-v1';
+const glassSize = 750;
+const glassGoal = 3;
+const $ = selector => document.querySelector(selector);
+const dialog = $('dialog');
+const form = $('form');
+const { kind, date, upper, lower, ml, note } = form.elements;
+let entries = [];
+let storageReady = true;
+let historyOpen = false;
+let lastDate;
+let editingIndex = -1;
+
+function dateKey(now = new Date()) {
+  return [now.getFullYear(), now.getMonth() + 1, now.getDate()]
+    .map(value => String(value).padStart(2, '0')).join('-');
+}
+
+function formatDate(value) {
+  const [year, month, day] = value.split('-').map(Number);
+  return new Date(year, month - 1, day).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+try {
+  entries = JSON.parse(localStorage.getItem(storageKey) ?? '[]');
+  if (!Array.isArray(entries)) throw new Error('Invalid records');
+} catch {
+  entries = [];
+  storageReady = false;
+  $('#storage-error').textContent = 'Хранилище записей недоступно.';
+}
+
+function persist(next) {
+  if (!storageReady) return false;
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(next));
+    entries = next;
+    $('#storage-error').textContent = '';
+    return true;
+  } catch {
+    $('#storage-error').textContent = 'Не удалось сохранить запись в браузере.';
+    return false;
+  }
+}
+
+function save(entry) {
+  return persist([...entries, entry]);
+}
+
+function describe(entry) {
+  if (entry.kind === 'water') return entry.ml + ' мл';
+  if (entry.kind === 'pressure') return entry.upper + '/' + entry.lower;
+  return activities[entry.kind].done;
+}
+
+function row(kindKey, status) {
+  const activity = activities[kindKey];
+  const item = document.createElement('li');
+  item.className = 'row';
+  const icon = document.createElement('span');
+  icon.className = 'icon';
+  icon.setAttribute('aria-hidden', 'true');
+  icon.textContent = activity.icon;
+  const details = document.createElement('div');
+  details.className = 'details';
+  const title = document.createElement('strong');
+  title.className = 'name';
+  title.textContent = activity.title;
+  const subtitle = document.createElement('small');
+  subtitle.className = 'muted';
+  subtitle.textContent = status;
+  details.append(title, subtitle);
+  item.append(icon, details);
+  return item;
+}
+
+function appendAction(item, label, action, disabled = false) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = label;
+  button.disabled = disabled || !storageReady;
+  button.addEventListener('click', action);
+  item.append(button);
+}
+
+function render() {
+  const today = dateKey();
+  lastDate = today;
+  $('#today').dateTime = today;
+  $('#today').textContent = formatDate(today);
+  date.max = today;
+  $('#heading').textContent = historyOpen ? 'История' : 'Сегодня';
+  $('#daily').hidden = historyOpen;
+  $('#history').hidden = !historyOpen;
+  $('#show-today').setAttribute('aria-pressed', String(!historyOpen));
+  $('#show-history').setAttribute('aria-pressed', String(historyOpen));
+  const todayEntries = entries.filter(entry => entry.date === today);
+  const dailyKinds = ['pill', 'gym', 'project'];
+  const completed = dailyKinds.filter(key => todayEntries.some(entry => entry.kind === key));
+  $('#progress-count').textContent = `${completed.length} из ${dailyKinds.length}`;
+  $('#progress-message').textContent = completed.length === dailyKinds.length ? 'Дневные привычки выполнены' : completed.length ? 'Хороший темп — продолжайте!' : 'Начните с первой привычки';
+  $('.progress-check').textContent = completed.length === dailyKinds.length ? '✓' : '○';
+  document.querySelectorAll('.progress-track span').forEach((segment, index) => segment.classList.toggle('complete', completed.includes(dailyKinds[index])));
+  $('#empty').hidden = todayEntries.length > 0;
+  $('#empty').textContent = entries.length
+    ? 'За сегодня записей пока нет.'
+    : 'Записей пока нет. Отметь первое дело на сегодня';
+  $('#add').disabled = !storageReady;
+  const list = $('#daily-list');
+  list.replaceChildren();
+
+  for (const [key, activity] of Object.entries(activities)) {
+    const records = entries.filter(entry => entry.date === today && entry.kind === key);
+    const latest = records.at(-1);
+    let status = [activity.hint, latest ? describe(latest) : ''].filter(Boolean).join(' · ') || 'Пока без записи';
+    if (key === 'pressure' && latest) status = records.map(describe).join(' · ');
+    if (key === 'water') {
+      const total = records.reduce((sum, entry) => sum + entry.ml, 0);
+      const glasses = Math.min(glassGoal, Math.floor(total / glassSize));
+      status = (total ? 'выпито ' : '') + glasses + ' из ' + glassGoal + (total ? ' · ' + total + ' мл' : '');
+    }
+    const item = row(key, status);
+    item.dataset.kind = key;
+    if (key === 'pressure') {
+      appendAction(item, 'Записать', () => openForm(key));
+    } else {
+      const label = key === 'water' ? '+750 мл' : latest ? '✓ ' + activity.done : 'Отметить';
+      appendAction(item, label, () => {
+        const entry = { kind: key, date: dateKey(), done: true, note: '' };
+        if (key === 'water') entry.ml = glassSize;
+        if (save(entry)) {
+          render();
+          const replacement = [...list.children][Object.keys(activities).indexOf(key)].querySelector('button');
+          (replacement.disabled ? $('#add') : replacement).focus();
+        }
+      }, Boolean(activity.done && latest));
+    }
+    list.append(item);
+  }
+
+  const weekList = $('#week-list');
+  weekList.replaceChildren();
+  const period = Number($('#overview-period').value);
+  $('#overview-heading').textContent = `Последние ${period} дней`;
+  const weekDates = Array.from({ length: period }, (_, offset) => {
+    const now = new Date();
+    return dateKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - offset));
+  });
+  for (const [key, activity] of Object.entries(activities)) {
+    const item = document.createElement('li');
+    item.className = 'row';
+    const days = weekDates.filter(day => {
+      const records = entries.filter(entry => entry.date === day && entry.kind === key);
+      if (key === 'water') return records.reduce((sum, entry) => sum + entry.ml, 0) >= glassSize * glassGoal;
+      return records.length > 0;
+    }).length;
+    item.textContent = `${activity.icon} ${activity.title}: ${days} из ${period} дней${key === 'water' ? ' с выполненной целью' : ''}`;
+    weekList.append(item);
+  }
+
+  const history = $('#history-list');
+  history.replaceChildren();
+  if (!historyOpen) return;
+  const filter = $('#history-filter').value;
+  const visibleEntries = filter === 'all' ? entries : entries.filter(entry => entry.kind === filter);
+  if (!visibleEntries.length) {
+    history.textContent = entries.length ? 'Записей по этой привычке пока нет.' : 'Записей пока нет.';
+    return;
+  }
+  const dates = [...new Set(visibleEntries.map(entry => entry.date))].sort().reverse();
+  for (const day of dates) {
+    const title = document.createElement('h2');
+    title.textContent = formatDate(day);
+    title.dataset.date = day;
+    title.tabIndex = -1;
+    const dayEntries = visibleEntries.filter(entry => entry.date === day);
+    const regular = dayEntries.filter(entry => activities[entry.kind]?.done).length;
+    const water = dayEntries.filter(entry => entry.kind === 'water').reduce((sum, entry) => sum + entry.ml, 0);
+    const pressure = dayEntries.filter(entry => entry.kind === 'pressure').length;
+    const summary = document.createElement('p');
+    summary.textContent = filter === 'all'
+      ? `Дела: ${regular} из 3 · Вода: ${water} мл · Замеры давления: ${pressure}`
+      : `Записей: ${dayEntries.length}`;
+    const group = document.createElement('ul');
+    for (const entry of [...dayEntries].reverse()) {
+      const item = row(entry.kind, [describe(entry), entry.note].filter(Boolean).join(' · '));
+      item.dataset.entryIndex = String(entries.indexOf(entry));
+      item.tabIndex = -1;
+      appendAction(item, 'Изменить', () => openForm(entry.kind, entries.indexOf(entry)));
+      appendAction(item, 'Удалить', () => {
+        if (!confirm(`Удалить запись «${activities[entry.kind].title}» за ${formatDate(entry.date)}?`)) return;
+        if (persist(entries.filter(item => item !== entry))) {
+          render();
+          $('#show-history').focus();
+        }
+      });
+      group.append(item);
+    }
+    history.append(title, summary, group);
+  }
+}
+
+for (const [key, activity] of Object.entries(activities)) {
+  kind.add(new Option(activity.title, key));
+  $('#history-filter').add(new Option(activity.title, key));
+}
+
+function updateFields() {
+  for (const [key, fields] of [['pressure', [upper, lower]], ['water', [ml]]]) {
+    const visible = kind.value === key;
+    $('#' + key + '-fields').hidden = !visible;
+    for (const field of fields) {
+      field.required = visible;
+      field.disabled = !visible;
+    }
+  }
+  $('#form-error').textContent = '';
+}
+
+function openForm(key = '', index = -1) {
+  form.reset();
+  editingIndex = index;
+  $('#form-title').textContent = index < 0 ? 'Новая запись' : 'Изменить запись';
+  kind.value = key;
+  date.max = dateKey();
+  date.value = date.max;
+  if (index >= 0) {
+    const entry = entries[index];
+    kind.value = entry.kind;
+    date.value = entry.date;
+    upper.value = entry.upper ?? '';
+    lower.value = entry.lower ?? '';
+    ml.value = entry.ml ?? 750;
+    note.value = entry.note ?? '';
+  }
+  updateFields();
+  dialog.showModal();
+  (key === 'pressure' ? upper : kind).focus();
+}
+
+kind.addEventListener('change', updateFields);
+$('#add').addEventListener('click', () => openForm());
+$('#cancel').addEventListener('click', () => dialog.close());
+$('#show-today').addEventListener('click', () => { historyOpen = false; render(); });
+$('#show-history').addEventListener('click', () => { historyOpen = true; render(); });
+$('#overview-period').addEventListener('change', render);
+$('#history-filter').addEventListener('change', render);
+
+form.addEventListener('submit', event => {
+  event.preventDefault();
+  const entry = { kind: kind.value, date: date.value, done: true, note: note.value.trim() };
+  if (!Object.hasOwn(activities, entry.kind) || !entry.date || entry.date > dateKey()) {
+    $('#form-error').textContent = 'Выберите привычку и дату не позже сегодняшней.';
+    return;
+  }
+  if (activities[entry.kind].done && entries.some((item, index) => index !== editingIndex && item.kind === entry.kind && item.date === entry.date)) {
+    $('#form-error').textContent = 'Эта привычка уже отмечена на выбранную дату.';
+    return;
+  }
+  if (entry.kind === 'pressure') {
+    entry.upper = upper.valueAsNumber;
+    entry.lower = lower.valueAsNumber;
+  }
+  if (entry.kind === 'water') entry.ml = ml.valueAsNumber;
+  const savedIndex = editingIndex < 0 ? entries.length : editingIndex;
+  const saved = editingIndex < 0
+    ? save(entry)
+    : persist(entries.map((item, index) => index === editingIndex ? entry : item));
+  if (!saved) {
+    $('#form-error').textContent = $('#storage-error').textContent;
+    return;
+  }
+  dialog.close();
+  historyOpen = entry.date !== dateKey() || historyOpen;
+  if (historyOpen && !['all', entry.kind].includes($('#history-filter').value)) $('#history-filter').value = 'all';
+  render();
+  if (historyOpen) {
+    const savedRow = [...$('#history-list').querySelectorAll('li')]
+      .find(item => item.dataset.entryIndex === String(savedIndex));
+    (savedRow ?? $('#show-history')).focus();
+  } else {
+    $('#add').focus();
+  }
+});
+
+const refreshDate = () => {
+  if (dateKey() !== lastDate) render();
+};
+window.addEventListener('focus', refreshDate);
+setInterval(refreshDate, 1000);
+render();
+</script>
+</html>

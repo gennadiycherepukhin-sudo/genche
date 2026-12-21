@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Здоровье</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f4f3eb; color: #202b23; font: 16px system-ui, sans-serif; }
+  main { max-width: 680px; margin: auto; padding: 48px 20px; }
+  header, .row, .heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  h1 { font: 600 clamp(2.8rem, 8vw, 4.5rem)/1 Georgia, serif; margin: 18px 0 28px; letter-spacing: -.06em; }
+  h2 { margin: 0; }
+  .summary { background: #203a2e; color: #f7f6eb; border-radius: 24px; padding: 24px; margin-bottom: 28px; }
+  .count { font-size: 2.4rem; font-weight: 650; margin: 6px 0; }
+  progress { width: 100%; accent-color: #d5ef9b; }
+  .muted { color: #4e6457; }
+  .empty, .row { background: #fffef8; border: 1px solid #dedfd2; border-radius: 16px; padding: 18px; }
+  #history .row { flex-wrap: wrap; }
+  .empty { margin-top: 12px; }
+  ul { list-style: none; padding: 0; display: grid; gap: 10px; }
+  .name { overflow-wrap: anywhere; display: block; }
+  .icon { font-size: 1.5rem; }
+  .details { flex: 1; min-width: 0; }
+  button, input, select { font: inherit; }
+  button { border: 0; border-radius: 12px; padding: 10px 14px; min-height: 44px; cursor: pointer; background: #d5ef9b; color: #203a2e; font-weight: 650; }
+  button[aria-pressed="true"] { background: #203a2e; color: white; }
+  .secondary { background: #e9ece4; }
+  dialog { width: min(440px, calc(100% - 32px)); border: 0; border-radius: 20px; padding: 24px; color: inherit; background: #fffef8; }
+  dialog::backdrop { background: #15271dbc; }
+  label { display: grid; gap: 6px; margin-top: 14px; }
+  input, select { width: 100%; border: 1px solid #8a978c; border-radius: 8px; padding: 10px; background: white; color: inherit; }
+  .actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+  .error { color: #9d2525; }
+  button:disabled { cursor: default; opacity: .75; }
+</style>
+<main>
+<header><strong>Здоровье</strong><time class="muted" id="today"></time></header>
+<nav aria-label="Разделы" class="actions"><button id="show-today">Сегодня</button><button id="show-history">История</button></nav>
+<h1 id="heading">Сегодня</h1>
+<section id="daily">
+<p class="empty" id="empty">Записей пока нет. Отметь первое дело на сегодня</p>
+<button id="add">Добавить запись</button>
+<ul id="daily-list"></ul>
+<h2 id="overview-heading">Последние 7 дней</h2>
+<label>Период обзора<select id="overview-period"><option value="7">7 дней</option><option value="30">30 дней</option></select></label>
+<ul id="week-list"></ul>
+</section>
+<section id="history" hidden>
+<label>Показывать в истории<select id="history-filter"><option value="all">Все привычки</option></select></label>
+<div id="history-list"></div>
+</section>
+<p class="error" id="storage-error" role="alert"></p>
+</main>
+<dialog aria-labelledby="form-title">
+<form>
+<h2 id="form-title">Новая запись</h2>
+<label>Привычка<select name="kind" required></select></label>
+<label>Дата<input type="date" name="date" required></label>
+<div id="pressure-fields" hidden>
+<label>Верхнее<input name="upper" type="number" min="90" max="200" step="1"></label>
+<label>Нижнее<input name="lower" type="number" min="60" max="90" step="1"></label>
+</div>
+<div id="water-fields" hidden>
+<label>Порция, мл<input name="ml" type="number" min="50" max="2000" step="1" value="750"></label>
+</div>
+<label>Заметка<input name="note" type="text"></label>
+<p id="form-error" class="error" role="alert"></p>
+<div class="actions"><button type="button" class="secondary" id="cancel">Отмена</button><button>Сохранить</button></div>
+</form>
+</dialog>
+<script>
+const activities = {
+  pill: { title: 'Таблетки', icon: '💊', done: 'выпито', hint: 'Утром, за 40 минут до завтрака' },
+  pressure: { title: 'Давление', icon: '🩺' },
+  water: { title: 'Вода', icon: '💧' },
+  gym: { title: 'Спортзал', icon: '🏋️', done: 'посетил' },
+  project: { title: 'Проект', icon: '📝', done: 'позанимался' }
+};
+const storageKey = 'health-records-v1';
+const glassSize = 750;
+const glassGoal = 3;
+const $ = selector => document.querySelector(selector);
+const dialog = $('dialog');
+const form = $('form');
+const { kind, date, upper, lower, ml, note } = form.elements;
+let entries = [];
+let storageReady = true;
+let historyOpen = false;
+let lastDate;
+let editingIndex = -1;
+
+function dateKey(now = new Date()) {
+  return [now.getFullYear(), now.getMonth() + 1, now.getDate()]
+    .map(value => String(value).padStart(2, '0')).join('-');
+}
+
+function formatDate(value) {
+  const [year, month, day] = value.split('-').map(Number);
+  return new Date(year, month - 1, day).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+try {
+  entries = JSON.parse(localStorage.getItem(storageKey) ?? '[]');
+  if (!Array.isArray(entries)) throw new Error('Invalid records');
+} catch {
+  entries = [];
+  storageReady = false;
+  $('#storage-error').textContent = 'Хранилище записей недоступно.';
+}
+
+function persist(next) {
+  if (!storageReady) return false;
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(next));
+    entries = next;
+    $('#storage-error').textContent = '';
+    return true;
+  } catch {
+    $('#storage-error').textContent = 'Не удалось сохранить запись в браузере.';
+    return false;
+  }
+}
+
+function save(entry) {
+  return persist([...entries, entry]);
+}
+
+function describe(entry) {
+  if (entry.kind === 'water') return entry.ml + ' мл';
+  if (entry.kind === 'pressure') return entry.upper + '/' + entry.lower;
+  return activities[entry.kind].done;
+}
+
+function row(kindKey, status) {
+  const activity = activities[kindKey];
+  const item = document.createElement('li');
+  item.className = 'row';
+  const icon = document.createElement('span');
+  icon.className = 'icon';
+  icon.setAttribute('aria-hidden', 'true');
+  icon.textContent = activity.icon;
+  const details = document.createElement('div');
+  details.className = 'details';
+  const title = document.createElement('strong');
+  title.className = 'name';
+  title.textContent = activity.title;
+  const subtitle = document.createElement('small');
+  subtitle.className = 'muted';
+  subtitle.textContent = status;
+  details.append(title, subtitle);
+  item.append(icon, details);
+  return item;
+}
+
+function appendAction(item, label, action, disabled = false) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = label;
+  button.disabled = disabled || !storageReady;
+  button.addEventListener('click', action);
+  item.append(button);
+}
+
+function render() {
+  const today = dateKey();
+  lastDate = today;
+  $('#today').dateTime = today;
+  $('#today').textContent = formatDate(today);
+  date.max = today;
+  $('#heading').textContent = historyOpen ? 'История' : 'Сегодня';
+  $('#daily').hidden = historyOpen;
+  $('#history').hidden = !historyOpen;
+  $('#show-today').setAttribute('aria-pressed', String(!historyOpen));
+  $('#show-history').setAttribute('aria-pressed', String(historyOpen));
+  const todayEntries = entries.filter(entry => entry.date === today);
+  $('#empty').hidden = todayEntries.length > 0;
+  $('#empty').textContent = entries.length
+    ? 'За сегодня записей пока нет.'
+    : 'Записей пока нет. Отметь первое дело на сегодня';
+  $('#add').disabled = !storageReady;
+  const list = $('#daily-list');
+  list.replaceChildren();
+
+  for (const [key, activity] of Object.entries(activities)) {
+    const records = entries.filter(entry => entry.date === today && entry.kind === key);
+    const latest = records.at(-1);
+    let status = [activity.hint, latest ? describe(latest) : ''].filter(Boolean).join(' · ') || 'Пока без записи';
+    if (key === 'pressure' && latest) status = records.map(describe).join(' · ');
+    if (key === 'water') {
+      const total = records.reduce((sum, entry) => sum + entry.ml, 0);
+      const glasses = Math.min(glassGoal, Math.floor(total / glassSize));
+      status = (total ? 'выпито ' : '') + glasses + ' из ' + glassGoal + (total ? ' · ' + total + ' мл' : '');
+    }
+    const item = row(key, status);
+    if (key === 'pressure') {
+      appendAction(item, 'Записать', () => openForm(key));
+    } else {
+      const label = key === 'water' ? '+750 мл' : latest ? '✓ ' + activity.done : 'Отметить';
+      appendAction(item, label, () => {
+        const entry = { kind: key, date: dateKey(), done: true, note: '' };
+        if (key === 'water') entry.ml = glassSize;
+        if (save(entry)) {
+          render();
+          const replacement = [...list.children][Object.keys(activities).indexOf(key)].querySelector('button');
+          (replacement.disabled ? $('#add') : replacement).focus();
+        }
+      }, Boolean(activity.done && latest));
+    }
+    list.append(item);
+  }
+
+  const weekList = $('#week-list');
+  weekList.replaceChildren();
+  const period = Number($('#overview-period').value);
+  $('#overview-heading').textContent = `Последние ${period} дней`;
+  const weekDates = Array.from({ length: period }, (_, offset) => {
+    const now = new Date();
+    return dateKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - offset));
+  });
+  for (const [key, activity] of Object.entries(activities)) {
+    const item = document.createElement('li');
+    item.className = 'row';
+    const days = weekDates.filter(day => {
+      const records = entries.filter(entry => entry.date === day && entry.kind === key);
+      if (key === 'water') return records.reduce((sum, entry) => sum + entry.ml, 0) >= glassSize * glassGoal;
+      return records.length > 0;
+    }).length;
+    item.textContent = `${activity.icon} ${activity.title}: ${days} из ${period} дней${key === 'water' ? ' с выполненной целью' : ''}`;
+    weekList.append(item);
+  }
+
+  const history = $('#history-list');
+  history.replaceChildren();
+  if (!historyOpen) return;
+  const filter = $('#history-filter').value;
+  const visibleEntries = filter === 'all' ? entries : entries.filter(entry => entry.kind === filter);
+  if (!visibleEntries.length) {
+    history.textContent = entries.length ? 'Записей по этой привычке пока нет.' : 'Записей пока нет.';
+    return;
+  }
+  const dates = [...new Set(visibleEntries.map(entry => entry.date))].sort().reverse();
+  for (const day of dates) {
+    const title = document.createElement('h2');
+    title.textContent = formatDate(day);
+    title.dataset.date = day;
+    title.tabIndex = -1;
+    const dayEntries = visibleEntries.filter(entry => entry.date === day);
+    const regular = dayEntries.filter(entry => activities[entry.kind]?.done).length;
+    const water = dayEntries.filter(entry => entry.kind === 'water').reduce((sum, entry) => sum + entry.ml, 0);
+    const pressure = dayEntries.filter(entry => entry.kind === 'pressure').length;
+    const summary = document.createElement('p');
+    summary.textContent = filter === 'all'
+      ? `Дела: ${regular} из 3 · Вода: ${water} мл · Замеры давления: ${pressure}`
+      : `Записей: ${dayEntries.length}`;
+    const group = document.createElement('ul');
+    for (const entry of [...dayEntries].reverse()) {
+      const item = row(entry.kind, [describe(entry), entry.note].filter(Boolean).join(' · '));
+      item.dataset.entryIndex = String(entries.indexOf(entry));
+      item.tabIndex = -1;
+      appendAction(item, 'Изменить', () => openForm(entry.kind, entries.indexOf(entry)));
+      appendAction(item, 'Удалить', () => {
+        if (!confirm(`Удалить запись «${activities[entry.kind].title}» за ${formatDate(entry.date)}?`)) return;
+        if (persist(entries.filter(item => item !== entry))) {
+          render();
+          $('#show-history').focus();
+        }
+      });
+      group.append(item);
+    }
+    history.append(title, summary, group);
+  }
+}
+
+for (const [key, activity] of Object.entries(activities)) {
+  kind.add(new Option(activity.title, key));
+  $('#history-filter').add(new Option(activity.title, key));
+}
+
+function updateFields() {
+  for (const [key, fields] of [['pressure', [upper, lower]], ['water', [ml]]]) {
+    const visible = kind.value === key;
+    $('#' + key + '-fields').hidden = !visible;
+    for (const field of fields) {
+      field.required = visible;
+      field.disabled = !visible;
+    }
+  }
+  $('#form-error').textContent = '';
+}
+
+function openForm(key = '', index = -1) {
+  form.reset();
+  editingIndex = index;
+  $('#form-title').textContent = index < 0 ? 'Новая запись' : 'Изменить запись';
+  kind.value = key;
+  date.max = dateKey();
+  date.value = date.max;
+  if (index >= 0) {
+    const entry = entries[index];
+    kind.value = entry.kind;
+    date.value = entry.date;
+    upper.value = entry.upper ?? '';
+    lower.value = entry.lower ?? '';
+    ml.value = entry.ml ?? 750;
+    note.value = entry.note ?? '';
+  }
+  updateFields();
+  dialog.showModal();
+  (key === 'pressure' ? upper : kind).focus();
+}
+
+kind.addEventListener('change', updateFields);
+$('#add').addEventListener('click', () => openForm());
+$('#cancel').addEventListener('click', () => dialog.close());
+$('#show-today').addEventListener('click', () => { historyOpen = false; render(); });
+$('#show-history').addEventListener('click', () => { historyOpen = true; render(); });
+$('#overview-period').addEventListener('change', render);
+$('#history-filter').addEventListener('change', render);
+
+form.addEventListener('submit', event => {
+  event.preventDefault();
+  const entry = { kind: kind.value, date: date.value, done: true, note: note.value.trim() };
+  if (!Object.hasOwn(activities, entry.kind) || !entry.date || entry.date > dateKey()) {
+    $('#form-error').textContent = 'Выберите привычку и дату не позже сегодняшней.';
+    return;
+  }
+  if (activities[entry.kind].done && entries.some((item, index) => index !== editingIndex && item.kind === entry.kind && item.date === entry.date)) {
+    $('#form-error').textContent = 'Эта привычка уже отмечена на выбранную дату.';
+    return;
+  }
+  if (entry.kind === 'pressure') {
+    entry.upper = upper.valueAsNumber;
+    entry.lower = lower.valueAsNumber;
+  }
+  if (entry.kind === 'water') entry.ml = ml.valueAsNumber;
+  const savedIndex = editingIndex < 0 ? entries.length : editingIndex;
+  const saved = editingIndex < 0
+    ? save(entry)
+    : persist(entries.map((item, index) => index === editingIndex ? entry : item));
+  if (!saved) {
+    $('#form-error').textContent = $('#storage-error').textContent;
+    return;
+  }
+  dialog.close();
+  historyOpen = entry.date !== dateKey() || historyOpen;
+  if (historyOpen && !['all', entry.kind].includes($('#history-filter').value)) $('#history-filter').value = 'all';
+  render();
+  if (historyOpen) {
+    const savedRow = [...$('#history-list').querySelectorAll('li')]
+      .find(item => item.dataset.entryIndex === String(savedIndex));
+    (savedRow ?? $('#show-history')).focus();
+  } else {
+    $('#add').focus();
+  }
+});
+
+const refreshDate = () => {
+  if (dateKey() !== lastDate) render();
+};
+window.addEventListener('focus', refreshDate);
+setInterval(refreshDate, 1000);
+render();
+</script>
+</html>

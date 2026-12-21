@@ -1,0 +1,54 @@
+# Секреты и локальные данные
+.env
+.env.*
+!.env.example
+!.env.sample
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+secrets.*
+credentials.*
+*credentials*.json
+service-account*.json
+.npmrc
+.pypirc
+.netrc
+.aws/
+.ssh/
+*.jks
+*.keystore
+*.sqlite
+*.sqlite3
+*.db
+
+# Восстанавливаемые зависимости и результаты сборки
+node_modules/
+dist/
+build/
+coverage/
+.next/
+.nuxt/
+.cache/
+.parcel-cache/
+.turbo/
+tmp/
+temp/
+*.log
+
+# Личные настройки Claude Code; инструкции, навыки и агенты сохраняются
+.claude/settings*.json
+.claude/*.local.*
+.claude/cache/
+.claude/logs/
+.claude/projects/
+.claude/sessions/
+.claude/todos/
+
+# Служебные файлы ОС и редакторов
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

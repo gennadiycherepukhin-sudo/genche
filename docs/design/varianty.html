@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Два варианта главного экрана — Здоровье</title>
+  <style>
+    :root { --ink:#14301f; --green:#23ba39; --green-dark:#168c2c; --soft:#e9f9e7; --paper:#fffef9; --line:#dce9d9; --muted:#5e7061; }
+    * { box-sizing:border-box; }
+    body { margin:0; color:var(--ink); background:#f5f8f1; font-family:ui-rounded,"Arial Rounded MT Bold",system-ui,sans-serif; }
+    .page { max-width:1120px; margin:auto; padding:48px 24px 64px; }
+    .intro { max-width:850px; margin:0 auto 38px; text-align:center; }
+    .intro h1 { font-size:clamp(2rem,4vw,3.25rem); letter-spacing:-.055em; line-height:1.05; margin:0 0 12px; }
+    .intro p { margin:0; font-size:1rem; line-height:1.5; color:var(--muted); }
+    .compare { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:34px; align-items:start; }
+    .variant { min-width:0; }
+    .variant-title { display:flex; gap:12px; align-items:center; margin:0 0 16px; font-size:1.35rem; letter-spacing:-.025em; }
+    .letter { display:grid; place-items:center; width:42px; height:42px; border-radius:14px; background:var(--green); color:white; box-shadow:0 4px 0 var(--green-dark); font-weight:900; }
+    .phone { min-height:720px; padding:26px 24px 24px; border:5px solid var(--ink); border-radius:40px; background:var(--paper); box-shadow:0 20px 45px #14301f19,0 4px 0 #14301f; overflow:hidden; }
+    .phone-top { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    .brand { font-weight:900; font-size:1.13rem; letter-spacing:-.04em; }
+    .date { font-size:.83rem; color:var(--muted); font-weight:700; }
+    .tabs { display:flex; gap:8px; margin:20px 0 28px; }
+    .tab { padding:10px 18px; border-radius:99px; color:var(--muted); background:#f0f3ed; font-size:.92rem; font-weight:800; }
+    .tab.active { color:white; background:var(--green); box-shadow:0 3px 0 var(--green-dark); }
+    .hero { display:flex; align-items:center; justify-content:space-between; min-height:108px; gap:8px; }
+    .hero h3 { font-size:2.55rem; line-height:1; letter-spacing:-.065em; margin:0 0 7px; }
+    .hero p { margin:0; font-size:.92rem; color:var(--muted); }
+    .mascot { width:104px; height:104px; flex:none; }
+    .task-hero { background:var(--soft); border:2px solid #c8ecc5; border-radius:28px; padding:22px; margin:18px 0 16px; }
+    .task-head { display:flex; align-items:center; gap:14px; }
+    .task-head .icon { width:56px; height:56px; font-size:2rem; }
+    .task-hero strong { display:block; font-size:1.65rem; line-height:1.1; letter-spacing:-.045em; }
+    .task-hero small { display:block; margin-top:5px; font-size:.84rem; line-height:1.25; color:#425d48; }
+    .big-action { display:block; margin-top:18px; padding:14px; border-radius:17px; background:var(--green); box-shadow:0 5px 0 var(--green-dark); color:white; text-align:center; font-size:1.18rem; font-weight:900; }
+    .section-heading { display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin:18px 0 10px; }
+    .section-heading h4 { font-size:1.1rem; margin:0; letter-spacing:-.025em; }
+    .section-heading span { color:var(--muted); font-size:.78rem; font-weight:700; }
+    .list { display:grid; gap:8px; }
+    .item { display:flex; align-items:center; gap:11px; min-height:64px; padding:9px 12px; border:2px solid var(--line); border-radius:19px; background:#fff; }
+    .icon { flex:none; display:grid; place-items:center; width:40px; height:40px; border-radius:13px; background:#eff9eb; font-size:1.4rem; line-height:1; }
+    .item-copy { min-width:0; flex:1; }
+    .item-copy strong { display:block; font-size:.97rem; line-height:1.1; }
+    .item-copy small { display:block; margin-top:4px; color:var(--muted); font-size:.74rem; line-height:1.15; }
+    .action { flex:none; border:0; border-radius:12px; padding:8px 10px; background:var(--green); color:#fff; font-size:.74rem; font-weight:900; white-space:nowrap; box-shadow:0 3px 0 var(--green-dark); }
+    .action.outline { background:var(--soft); color:var(--green-dark); box-shadow:none; }
+    .check { flex:none; display:grid; place-items:center; width:37px; height:37px; border:3px solid var(--green); border-radius:12px; color:var(--green-dark); font-weight:900; font-size:1.2rem; }
+    .foot { display:flex; justify-content:space-between; gap:10px; margin-top:18px; padding-top:14px; border-top:2px dashed var(--line); color:var(--muted); font-size:.8rem; font-weight:750; }
+    .foot b { color:var(--green-dark); }
+    .b-hero { min-height:114px; }
+    .b-hero h3 { font-size:2.4rem; }
+    .b-caption { margin:6px 0 17px; font-size:.9rem; color:var(--muted); }
+    .variant-b .list { gap:10px; }
+    .variant-b .item { min-height:78px; padding:11px 13px; }
+    .variant-b .icon { width:48px; height:48px; font-size:1.7rem; }
+    .variant-b .item-copy strong { font-size:1.08rem; }
+    .variant-b .item-copy small { font-size:.78rem; }
+    .variant-b .item:first-child { border-color:#89d58a; background:#f4fff1; }
+    .explain { padding:20px 5px 0; font-size:.98rem; line-height:1.5; }
+    .explain p { margin:0 0 6px; }
+    .explain p:last-child { margin-bottom:0; }
+    .note { margin:28px auto 0; max-width:680px; text-align:center; color:var(--muted); font-size:.84rem; line-height:1.5; }
+    @media (max-width:850px) { .compare { grid-template-columns:1fr; max-width:480px; margin:auto; gap:42px; } .page { padding:32px 16px 48px; } }
+    @media (max-width:420px) { .phone { min-height:0; padding:19px 16px 21px; border-radius:32px; } .hero h3,.b-hero h3 { font-size:2.05rem; } .mascot { width:82px; height:82px; } .item { gap:8px; } .action { padding:8px; } }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="intro">
+      <h1>Два пути к привычкам</h1>
+      <p>Главное действие — на виду. Крупные формы, больше воздуха, один зелёный акцент и дружелюбный игровой характер.</p>
+    </header>
+    <div class="compare">
+      <section class="variant variant-a" aria-labelledby="title-a">
+        <h2 class="variant-title" id="title-a"><span class="letter">А</span> Один шаг за раз</h2>
+        <div class="phone" aria-label="Макет варианта А">
+          <div class="phone-top"><span class="brand">Здоровье</span><span class="date">Сегодня</span></div>
+          <div class="tabs"><span class="tab active">Сегодня</span><span class="tab">История</span></div>
+          <div class="hero">
+            <div><h3>Привет!</h3><p>Начнём с самого важного</p></div>
+            <svg class="mascot" viewBox="0 0 110 110" role="img" aria-label="Весёлый зелёный персонаж"><path d="M19 67c0-29 18-48 39-48 25 0 42 19 42 46 0 25-19 37-42 37-21 0-39-13-39-35Z" fill="#23ba39" stroke="#14301f" stroke-width="4"/><path d="M37 30 30 9 51 23M72 23 89 7 88 37" fill="#23ba39" stroke="#14301f" stroke-width="4" stroke-linejoin="round"/><path d="M39 59q7-9 14 0M67 59q7-9 14 0" fill="none" stroke="#14301f" stroke-width="4" stroke-linecap="round"/><path d="M54 71q8 13 18 0" fill="none" stroke="#14301f" stroke-width="4" stroke-linecap="round"/><circle cx="36" cy="69" r="5" fill="#a9eda6"/><circle cx="82" cy="69" r="5" fill="#a9eda6"/></svg>
+          </div>
+          <div class="task-hero"><div class="task-head"><span class="icon" aria-hidden="true">💊</span><div><strong>Таблетки</strong><small>Утром, за 40 минут<br>до завтрака</small></div></div><span class="big-action">Отметить</span></div>
+          <div class="section-heading"><h4>Остальное сегодня</h4><span>всё под рукой</span></div>
+          <div class="list">
+            <div class="item"><span class="icon" aria-hidden="true">💧</span><span class="item-copy"><strong>Вода</strong><small>0 из 3 · 0 мл</small></span><span class="action">+750 мл</span></div>
+            <div class="item"><span class="icon" aria-hidden="true">🩺</span><span class="item-copy"><strong>Давление</strong><small>Пока без записи</small></span><span class="action outline">Записать</span></div>
+            <div class="item"><span class="icon" aria-hidden="true">🏋️</span><span class="item-copy"><strong>Спортзал</strong><small>Пока не отмечено</small></span><span class="check" aria-label="Отметить спортзал"></span></div>
+            <div class="item"><span class="icon" aria-hidden="true">📝</span><span class="item-copy"><strong>Проект</strong><small>Пока не отмечено</small></span><span class="check" aria-label="Отметить проект"></span></div>
+          </div>
+          <div class="foot"><span>Обзор: <b>7 дней</b> · 30 дней</span><span>Добавить за дату ↗</span></div>
+        </div>
+        <div class="explain"><p>Таблетки вынесены крупно: утреннюю задачу легко заметить и отметить одним нажатием.</p><p>Остальные четыре привычки остаются сразу ниже; вода и давление подписаны понятными действиями.</p></div>
+      </section>
+      <section class="variant variant-b" aria-labelledby="title-b">
+        <h2 class="variant-title" id="title-b"><span class="letter">Б</span> Всё на одном поле</h2>
+        <div class="phone" aria-label="Макет варианта Б">
+          <div class="phone-top"><span class="brand">Здоровье</span><span class="date">Сегодня</span></div>
+          <div class="tabs"><span class="tab active">Сегодня</span><span class="tab">История</span></div>
+          <div class="hero b-hero">
+            <div><h3>Твой день</h3><p>Пять привычек перед глазами</p></div>
+            <svg class="mascot" viewBox="0 0 110 110" role="img" aria-label="Весёлый зелёный персонаж"><path d="M19 67c0-29 18-48 39-48 25 0 42 19 42 46 0 25-19 37-42 37-21 0-39-13-39-35Z" fill="#23ba39" stroke="#14301f" stroke-width="4"/><path d="M37 30 30 9 51 23M72 23 89 7 88 37" fill="#23ba39" stroke="#14301f" stroke-width="4" stroke-linejoin="round"/><path d="M39 59q7-9 14 0M67 59q7-9 14 0" fill="none" stroke="#14301f" stroke-width="4" stroke-linecap="round"/><path d="M54 71q8 13 18 0" fill="none" stroke="#14301f" stroke-width="4" stroke-linecap="round"/><circle cx="36" cy="69" r="5" fill="#a9eda6"/><circle cx="82" cy="69" r="5" fill="#a9eda6"/></svg>
+          </div>
+          <p class="b-caption">Выбери дело — и сразу отметь результат.</p>
+          <div class="list">
+            <div class="item"><span class="icon" aria-hidden="true">💊</span><span class="item-copy"><strong>Таблетки</strong><small>Утром, за 40 минут до завтрака</small></span><span class="action">Отметить</span></div>
+            <div class="item"><span class="icon" aria-hidden="true">💧</span><span class="item-copy"><strong>Вода</strong><small>0 из 3 · 0 мл</small></span><span class="action">+750 мл</span></div>
+            <div class="item"><span class="icon" aria-hidden="true">🩺</span><span class="item-copy"><strong>Давление</strong><small>Пока без записи</small></span><span class="action outline">Записать</span></div>
+            <div class="item"><span class="icon" aria-hidden="true">🏋️</span><span class="item-copy"><strong>Спортзал</strong><small>Пока не отмечено</small></span><span class="action">Отметить</span></div>
+            <div class="item"><span class="icon" aria-hidden="true">📝</span><span class="item-copy"><strong>Проект</strong><small>Пока не отмечено</small></span><span class="action">Отметить</span></div>
+          </div>
+          <div class="foot"><span>Обзор: <b>7 дней</b> · 30 дней</span><span>Добавить за дату ↗</span></div>
+        </div>
+        <div class="explain"><p>Все пять привычек видны одним взглядом; у каждой своё действие прямо в строке.</p><p>Одинаковый ритм строк помогает быстро найти нужное, а история и обзор не отвлекают от сегодняшних дел.</p></div>
+      </section>
+    </div>
+    <p class="note">Это варианты оформления, а не рабочие экраны. Показан пример дня без отметок; данные трекера здесь не используются.</p>
+  </main>
+</body>
+</html>
